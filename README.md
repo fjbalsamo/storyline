@@ -48,6 +48,8 @@ context ──▶ add / import ──▶ refine ──▶ slice ──▶ apply 
 
 Stories can also be `refining` or `discarded`.
 
+During **refine** and **slice**, the assistant checks for material technical uncertainty before defining criteria or planning. It can inspect the repository or consult authoritative documentation, and continues when uncertainty does not block the next step. If an experiment is needed, it proposes a bounded scope, evidence and stopping condition and waits for explicit approval; expanding that scope also needs approval. Afterwards it reports the evidence, remaining uncertainty and whether work can resume. A disproved hypothesis can still provide useful evidence. No separate backlog item or artifact is required.
+
 ## Install
 
 **Prebuilt binaries** for macOS, Linux and Windows (amd64 and arm64) are on the [Releases page](https://github.com/fjbalsamo/storyline/releases). Download the archive for your platform, check it against the checksums file, and put `storyline` somewhere in your `PATH`.
@@ -319,6 +321,8 @@ Since 2026-06-18 Gemini CLI keeps working only with paid API keys; Google-accoun
 `--tools all` sets them all up. `AGENTS.md` is written for every selection (`agents-md` is still accepted in `--tools`, as a no-op). `antigravity` is accepted as an alias of `codex`. Pointer files: `CLAUDE.md` (`claude`) and `GEMINI.md` (`gemini`). The storyline section of `AGENTS.md` lives between `<!-- storyline:start -->` and `<!-- storyline:end -->`. storyline only rewrites that block and never touches the rest of your file.
 
 To customize the commands, edit the files storyline generated in your project. Running `init --force` restores the defaults.
+
+To update an existing project to the latest commands, install the newer storyline version and run `storyline init --tools <your-tools> --force` in that project (or pass its directory). This replaces generated command files for the selected tools, including any customizations; review or back them up first. The backlog and config are preserved. The managed `AGENTS.md` block is refreshed while content outside it is kept; plain `init` refreshes that block but keeps existing command files.
 
 ## Roadmap
 

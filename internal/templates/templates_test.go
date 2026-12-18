@@ -128,6 +128,30 @@ func TestRefineReadsTheTicketFromRef(t *testing.T) {
 	}
 }
 
+func TestTechnicalUncertaintyPrecedesWork(t *testing.T) {
+	guidance, err := TechnicalUncertainty()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"material technical uncertainties", "repository inspection or authoritative documentation",
+		"does not block a meaningful next step", "smallest experiment", "expected evidence, scope, and stopping condition",
+		"explicit user approval before experimenting", "without new user approval", "summarize the evidence",
+		"which uncertainties remain", "whether the current step can resume", "hypothesis is disproved",
+		"Do not invent facts or acceptance criteria",
+	} {
+		if !strings.Contains(guidance, want) {
+			t.Errorf("technical uncertainty guidance lacks %q", want)
+		}
+	}
+	for name, work := range map[string]string{"refine": "Create `storyline/active/", "slice": "Write `slice.md`"} {
+		body := commandBody(t, name)
+		if strings.Count(body, guidance) != 1 || strings.Index(body, guidance) > strings.Index(body, work) || !strings.Contains(body, work) {
+			t.Errorf("%s must contain the guidance once before %s", name, work)
+		}
+	}
+}
+
 func TestImportCanFixARefWithEdit(t *testing.T) {
 	body := commandBody(t, "import")
 	for _, want := range []string{"storyline edit <ID> --ref <KEY>", "--remove-ref"} {

@@ -20,6 +20,17 @@ type Command struct {
 // ArgsPlaceholder marks where the user's arguments go in a Body.
 const ArgsPlaceholder = "{{ARGS}}"
 
+const uncertaintyPlaceholder = "{{TECHNICAL_UNCERTAINTY}}"
+
+// TechnicalUncertainty is shared by refine, slice, and the AGENTS.md fallback.
+func TechnicalUncertainty() (string, error) {
+	raw, err := fs.ReadFile(FS, "commands/technical-uncertainty.md")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(raw)), nil
+}
+
 // workflow is the fixed order commands are returned in.
 var workflow = []string{"context", "add", "import", "refine", "slice", "apply", "verify", "done"}
 
@@ -30,6 +41,10 @@ type frontmatter struct {
 
 // Commands parses the embedded command files in workflow order.
 func Commands() ([]Command, error) {
+	uncertainty, err := TechnicalUncertainty()
+	if err != nil {
+		return nil, fmt.Errorf("read technical uncertainty: %w", err)
+	}
 	cmds := make([]Command, 0, len(workflow))
 	for _, name := range workflow {
 		path := "commands/" + name + ".md"
@@ -41,6 +56,7 @@ func Commands() ([]Command, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
+		c.Body = strings.ReplaceAll(c.Body, uncertaintyPlaceholder, uncertainty)
 		cmds = append(cmds, c)
 	}
 	return cmds, nil

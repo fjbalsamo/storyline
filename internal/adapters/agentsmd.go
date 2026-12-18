@@ -23,6 +23,10 @@ func (agentsMD) ID() string   { return "agents-md" }
 func (agentsMD) Name() string { return "AGENTS.md" }
 
 func (agentsMD) Render(cmds []templates.Command) ([]File, error) {
+	uncertainty, err := templates.TechnicalUncertainty()
+	if err != nil {
+		return nil, fmt.Errorf("load technical uncertainty: %w", err)
+	}
 	var b strings.Builder
 	b.WriteString(MarkerStart + "\n## Storyline\n\n")
 	b.WriteString("This project is driven by a backlog of user stories managed with the `storyline` CLI.\n")
@@ -36,6 +40,7 @@ func (agentsMD) Render(cmds []templates.Command) ([]File, error) {
 	for _, c := range cmds {
 		fmt.Fprintf(&b, "- **%s**: %s. Input: %s\n", c.Name, strings.TrimRight(c.Description, "."), c.ArgumentHint)
 	}
+	b.WriteString("\n" + uncertainty + "\n")
 	b.WriteString("\nRun `storyline list` to see the backlog and `storyline validate` after changing it.\n")
 	b.WriteString(MarkerEnd + "\n")
 	return []File{{Path: "AGENTS.md", Content: []byte(b.String()), Merge: true}}, nil

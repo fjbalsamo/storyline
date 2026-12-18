@@ -104,6 +104,42 @@ func TestGeminiTOMLParses(t *testing.T) {
 	}
 }
 
+func TestTechnicalUncertaintyReachesEveryAdapter(t *testing.T) {
+	guidance, err := templates.TechnicalUncertainty()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range All() {
+		t.Run(a.ID(), func(t *testing.T) {
+			files, err := a.Render(commands(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := 0
+			for _, f := range files {
+				content := string(f.Content)
+				if a.ID() == "gemini" && f.Import == "" {
+					var decoded struct{ Prompt string }
+					if _, err := toml.Decode(content, &decoded); err != nil {
+						t.Fatal(err)
+					}
+					content = decoded.Prompt
+				}
+				if strings.Contains(content, guidance) {
+					found++
+				}
+			}
+			want := 2
+			if a.ID() == "agents-md" {
+				want = 1
+			}
+			if found != want {
+				t.Errorf("%d generated files contain the shared guidance, want %d", found, want)
+			}
+		})
+	}
+}
+
 func TestGeminiRejectsInjection(t *testing.T) {
 	_, err := gemini{}.Render([]templates.Command{{Name: "x", Body: "run !{rm -rf /}"}})
 	if err == nil {
