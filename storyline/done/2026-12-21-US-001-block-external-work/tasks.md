@@ -1,0 +1,8 @@
+- [x] 1. (AC-1.1, AC-1.5) Implement a thin end-to-end block command for an in-progress story with a reason and date, including version 1 model, schema, validation and a CLI test.
+- [x] 2. (AC-1.1, AC-1.5) Reject missing or empty reasons, non-in-progress stories and invalid blocking metadata without saving; test valid blocked and unchanged existing v1 backlogs.
+- [x] 3. (AC-1.1) Implement unblock, clear blocking metadata and test successful and rejected unblocks, including other in-progress stories.
+- [x] 4. (AC-1.4) Enforce status restrictions and permit blocked-to-discarded while clearing metadata; test the transition and discarded-to-todo behavior.
+- [x] 5. (AC-1.2) Make Backlog.Next() and the list marker skip blocked stories while keeping blocked Open(); test a blocked first story followed by another open story, and test that apply, verify and done default selection skips blocked stories.
+- [x] 6. (AC-1.3) Add the explicit blocked-story guard to verify.md; test that done already rejects blocked stories, including with --force.
+- [x] 7. (AC-1.1, AC-1.3) Add block.md and unblock.md, register them in all adapters, and regenerate golden files once after all template changes.
+- [x] 8. (AC-1.1, AC-1.5) Update README with usage and the requirement that all collaborators upgrade before using blocks.

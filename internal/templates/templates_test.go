@@ -10,7 +10,7 @@ func TestCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"context", "add", "import", "refine", "slice", "apply", "verify", "done"}
+	want := []string{"context", "add", "import", "refine", "slice", "apply", "block", "unblock", "verify", "done"}
 	if len(cmds) != len(want) {
 		t.Fatalf("got %d commands", len(cmds))
 	}
@@ -157,6 +157,40 @@ func TestImportCanFixARefWithEdit(t *testing.T) {
 	for _, want := range []string{"storyline edit <ID> --ref <KEY>", "--remove-ref"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("import lacks %q", want)
+		}
+	}
+}
+
+func TestAC_1_2_DefaultSelectionExcludesBlocked(t *testing.T) {
+	for _, tc := range []struct{ name, want string }{
+		{"apply", "first story with `status: in-progress`, otherwise the first with `status: ready`"},
+		{"verify", "first story with `status: in-progress`"},
+		{"done", "first story with `status: in-progress`"},
+	} {
+		if body := commandBody(t, tc.name); !strings.Contains(body, tc.want) {
+			t.Errorf("%s: default selection missing %q", tc.name, tc.want)
+		}
+	}
+}
+
+func TestAC_1_3_VerifyRejectsBlockedBeforeCheckingTasks(t *testing.T) {
+	body := commandBody(t, "verify")
+	guard := "If the story is `blocked`, stop and tell the user to run `storyline unblock <ID>` before verification."
+	if pos, tasks := strings.Index(body, guard), strings.Index(body, "Check that every task"); pos < 0 || tasks < 0 || pos > tasks {
+		t.Fatalf("verify must check for a blocked story before checking tasks; body: %s", body)
+	}
+}
+
+func TestAC_1_1_BlockAndUnblockCommands(t *testing.T) {
+	for _, tc := range []struct{ name, command string }{
+		{"block", "storyline block <ID> --reason"},
+		{"unblock", "storyline unblock <ID>"},
+	} {
+		body := commandBody(t, tc.name)
+		for _, want := range []string{tc.command, ArgsPlaceholder, "If a `storyline` command fails"} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s missing %q", tc.name, want)
+			}
 		}
 	}
 }

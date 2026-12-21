@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -127,5 +128,51 @@ func TestCloseStoryRejectsNonActiveFolder(t *testing.T) {
 	_, err := closeStory(b, blPath, "US-001", false, fixedClock, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "not under storyline/active/") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+func TestAC_1_3_DoneRejectsBlockedEvenWithForce(t *testing.T) {
+	for _, force := range []bool{false, true} {
+		t.Run(fmt.Sprintf("force=%t", force), func(t *testing.T) {
+			b, path, root := project(t, backlog.StatusInProgress, "- [x] 1. (AC-1.1) t\n")
+			reason, date := "credentials", "2026-12-21"
+			b.Items[0].Status, b.Items[0].BlockedReason, b.Items[0].BlockedDate = backlog.StatusBlocked, &reason, &date
+			if err := b.Save(path); err != nil {
+				t.Fatal(err)
+			}
+			before, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = closeStory(b, path, "US-001", force, fixedClock, &bytes.Buffer{})
+			if err == nil || !strings.Contains(err.Error(), "only in-progress") {
+				t.Fatalf("error = %v", err)
+			}
+			after, err := os.ReadFile(path)
+			if err != nil || !bytes.Equal(before, after) {
+				t.Fatalf("backlog changed: %v", err)
+			}
+			if _, err := os.Stat(filepath.Join(root, "storyline/active/US-001-x/story.md")); err != nil {
+				t.Fatalf("story moved: %v", err)
+			}
+		})
+	}
+}
+
+func TestAC_1_3_DoneSuggestsCorrectResumeCommand(t *testing.T) {
+	for _, tc := range []struct {
+		status backlog.Status
+		want   string
+	}{
+		{backlog.StatusBlocked, "storyline unblock US-001"},
+		{backlog.StatusReady, "storyline status US-001 in-progress"},
+	} {
+		t.Run(string(tc.status), func(t *testing.T) {
+			b := &backlog.Backlog{Items: []backlog.Item{{ID: "US-001", Status: tc.status}}}
+			_, err := doneItem(b, "US-001")
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("error = %v; want %q", err, tc.want)
+			}
+		})
 	}
 }

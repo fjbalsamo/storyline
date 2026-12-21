@@ -34,8 +34,10 @@
           "description": "Where the story came from, e.g. an issue tracker key (TKT-001). Trimmed, single line. Several stories may share one."
         },
         "status": {
-          "enum": ["todo", "refining", "ready", "in-progress", "done", "discarded"]
+          "enum": ["todo", "refining", "ready", "in-progress", "blocked", "done", "discarded"]
         },
+        "blocked_reason": { "type": "string", "pattern": "\\S" },
+        "blocked_date": { "type": "string", "format": "date" },
         "story": {
           "type": "string",
           "pattern": "\\.md$",
@@ -43,9 +45,14 @@
         }
       },
       "if": {
-        "properties": { "status": { "enum": ["ready", "in-progress", "done"] } }
+        "properties": { "status": { "enum": ["ready", "in-progress", "blocked", "done"] } }
       },
-      "then": { "required": ["story"] }
+      "then": { "required": ["story"] },
+      "allOf": [{
+        "if": { "properties": { "status": { "const": "blocked" } } },
+        "then": { "required": ["blocked_reason", "blocked_date"] },
+        "else": { "not": { "anyOf": [ { "required": ["blocked_reason"] }, { "required": ["blocked_date"] } ] } }
+      }]
     }
   }
 }

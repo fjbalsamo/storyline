@@ -6,12 +6,13 @@ import (
 )
 
 func TestTransition(t *testing.T) {
-	all := []Status{StatusTodo, StatusRefining, StatusReady, StatusInProgress, StatusDone, StatusDiscarded}
+	all := []Status{StatusTodo, StatusRefining, StatusReady, StatusInProgress, StatusBlocked, StatusDone, StatusDiscarded}
 	allowed := map[Status][]Status{
 		StatusTodo:       {StatusRefining, StatusDiscarded},
 		StatusRefining:   {StatusReady, StatusTodo, StatusDiscarded},
 		StatusReady:      {StatusInProgress, StatusRefining, StatusDiscarded},
 		StatusInProgress: {StatusReady, StatusDiscarded},
+		StatusBlocked:    {StatusDiscarded},
 		StatusDiscarded:  {StatusTodo},
 	}
 	for _, from := range all {
@@ -58,6 +59,22 @@ func TestTransitionMessages(t *testing.T) {
 		_, err := b.Transition(tt.id, tt.to)
 		if err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s → %s: err = %v, want %q", tt.id, tt.to, err, tt.want)
+		}
+	}
+}
+
+func TestAC_1_4_BlockedTransitionSuggestions(t *testing.T) {
+	for _, tc := range []struct {
+		from, to Status
+		want     string
+	}{
+		{StatusInProgress, StatusBlocked, `storyline block US-001 --reason "..."`},
+		{StatusBlocked, StatusInProgress, `storyline unblock US-001`},
+	} {
+		b := &Backlog{Items: []Item{{ID: "US-001", Status: tc.from}}}
+		_, err := b.Transition("US-001", tc.to)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s → %s: %v, want %q", tc.from, tc.to, err, tc.want)
 		}
 	}
 }

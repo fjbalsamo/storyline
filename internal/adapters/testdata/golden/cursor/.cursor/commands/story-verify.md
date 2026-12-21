@@ -4,6 +4,7 @@ Check that every acceptance criterion of a story is covered and passing
 
 Story: the text the user typed after the command
 If empty, use the first story with `status: in-progress`.
+Read the selected story’s status from the backlog. If the story is `blocked`, stop and tell the user to run `storyline unblock <ID>` before verification.
 
 1. Check that every task in `tasks.md` is checked.
 2. Run `storyline trace <ID>` and `storyline validate`. Take the criterion-to-tests mapping from the trace output; do not search for tests yourself. `trace` exits with an error when a criterion has no tests: report that gap.

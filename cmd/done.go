@@ -91,6 +91,8 @@ func doneItem(b *backlog.Backlog, id string) (*backlog.Item, error) {
 	switch {
 	case !ok:
 		return nil, fmt.Errorf("%s not found in backlog", id)
+	case it.Status == backlog.StatusBlocked:
+		return nil, fmt.Errorf("%s is blocked; only in-progress stories can be closed (use `storyline unblock %s` first)", id, id)
 	case it.Status != backlog.StatusInProgress:
 		return nil, fmt.Errorf("%s is %s; only in-progress stories can be closed (use `storyline status %s in-progress` first)", id, it.Status, id)
 	case it.Story == "":

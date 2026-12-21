@@ -32,7 +32,7 @@ func TechnicalUncertainty() (string, error) {
 }
 
 // workflow is the fixed order commands are returned in.
-var workflow = []string{"context", "add", "import", "refine", "slice", "apply", "verify", "done"}
+var workflow = []string{"context", "add", "import", "refine", "slice", "apply", "block", "unblock", "verify", "done"}
 
 type frontmatter struct {
 	Description  string `yaml:"description"`

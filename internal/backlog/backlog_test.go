@@ -196,3 +196,18 @@ func TestRefIsEncodedBetweenSoThatAndStatus(t *testing.T) {
 		t.Error("an item without ref must not write the field")
 	}
 }
+
+func TestAC_1_2_NextSkipsBlockedButBlockedIsOpen(t *testing.T) {
+	b := &Backlog{Items: []Item{{ID: "US-001", Status: StatusBlocked}, {ID: "US-002", Status: StatusTodo}}}
+	if !StatusBlocked.Open() {
+		t.Fatal("blocked must remain open")
+	}
+	it, ok := b.Next()
+	if !ok || it.ID != "US-002" {
+		t.Fatalf("Next = %+v, %v", it, ok)
+	}
+	b.Items = b.Items[:1]
+	if it, ok := b.Next(); ok {
+		t.Fatalf("Next with only blocked = %+v", it)
+	}
+}

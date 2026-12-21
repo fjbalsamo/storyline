@@ -17,9 +17,11 @@ var statusCmd = &cobra.Command{
   refining    → ready, todo, discarded
   ready       → in-progress, refining, discarded
   in-progress → ready, discarded
+  blocked     → discarded
   discarded   → todo
   done        → (none; reach done with "storyline done <id>")
 
+Use "storyline block" and "storyline unblock" to block or resume a story.
 Moving to ready requires a story.md that passes "storyline validate".`,
 	Example: `  storyline status US-001 refining
   storyline status US-001 ready --story storyline/active/US-001-book-court/story.md`,

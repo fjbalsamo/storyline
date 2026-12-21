@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fjbalsamo/storyline/main/schema/backlog.schema.json
+version: 1
+backlog:
+  - id: US-001
+    as: a Storyline user
+    want: to mark a story as blocked by an external dependency and unblock it when the dependency is resolved
+    so_that: I can continue other work without losing track of the unfinished story
+    status: done
+    story: storyline/done/2026-12-21-US-001-block-external-work/story.md
+  - id: US-002
+    as: a Storyline user
+    want: to see and trace stories blocked by external dependencies
+    so_that: I can keep track of work awaiting resolution
+    status: todo

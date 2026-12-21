@@ -1,6 +1,6 @@
 // Package backlog models the storyline backlog file (storyline/backlog.yaml):
 // an ordered list of one-line user stories. Order is priority — the first
-// item that is not done or discarded is the next one to work on.
+// eligible open item is the next one to work on.
 package backlog
 
 import (
@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -30,13 +31,14 @@ const (
 	StatusRefining   Status = "refining"
 	StatusReady      Status = "ready"
 	StatusInProgress Status = "in-progress"
+	StatusBlocked    Status = "blocked"
 	StatusDone       Status = "done"
 	StatusDiscarded  Status = "discarded"
 )
 
 var statuses = map[Status]struct{}{
 	StatusTodo: {}, StatusRefining: {}, StatusReady: {},
-	StatusInProgress: {}, StatusDone: {}, StatusDiscarded: {},
+	StatusInProgress: {}, StatusBlocked: {}, StatusDone: {}, StatusDiscarded: {},
 }
 
 func (s Status) Valid() bool {
@@ -71,19 +73,21 @@ func (r *Ref) UnmarshalYAML(n *yaml.Node) error {
 }
 
 type Item struct {
-	ID     string `yaml:"id"`
-	As     string `yaml:"as"`
-	Want   string `yaml:"want"`
-	SoThat string `yaml:"so_that"`
-	Ref    Ref    `yaml:"ref,omitempty"`
-	Status Status `yaml:"status"`
-	Story  string `yaml:"story,omitempty"`
+	ID            string  `yaml:"id"`
+	As            string  `yaml:"as"`
+	Want          string  `yaml:"want"`
+	SoThat        string  `yaml:"so_that"`
+	Ref           Ref     `yaml:"ref,omitempty"`
+	Status        Status  `yaml:"status"`
+	Story         string  `yaml:"story,omitempty"`
+	BlockedReason *string `yaml:"blocked_reason,omitempty"`
+	BlockedDate   *string `yaml:"blocked_date,omitempty"`
 }
 
 // RequiresStory reports whether the item must point to a refined story.md.
 func (i Item) RequiresStory() bool {
 	switch i.Status {
-	case StatusReady, StatusInProgress, StatusDone:
+	case StatusReady, StatusInProgress, StatusBlocked, StatusDone:
 		return true
 	}
 	return false
@@ -214,6 +218,19 @@ func (b *Backlog) Validate() error {
 			errs = append(errs, fmt.Errorf("%s (%s): \"ref\" must be trimmed, single-line text", pos, it.ID))
 		}
 
+		if it.Status == StatusBlocked {
+			if it.BlockedReason == nil || strings.TrimSpace(*it.BlockedReason) == "" {
+				errs = append(errs, fmt.Errorf("%s (%s): blocked story requires a non-empty blocked_reason", pos, it.ID))
+			}
+			if it.BlockedDate == nil {
+				errs = append(errs, fmt.Errorf("%s (%s): blocked story requires blocked_date", pos, it.ID))
+			} else if _, err := time.Parse("2006-01-02", *it.BlockedDate); err != nil {
+				errs = append(errs, fmt.Errorf("%s (%s): blocked_date must be a valid YYYY-MM-DD date", pos, it.ID))
+			}
+		} else if it.BlockedReason != nil || it.BlockedDate != nil {
+			errs = append(errs, fmt.Errorf("%s (%s): blocking metadata is only allowed for blocked stories", pos, it.ID))
+		}
+
 		if !it.Status.Valid() {
 			errs = append(errs, fmt.Errorf("%s (%s): invalid status %q", pos, it.ID, it.Status))
 		} else if it.RequiresStory() && it.Story == "" {
@@ -232,10 +249,10 @@ func (b *Backlog) Find(id string) (*Item, bool) {
 	return nil, false
 }
 
-// Next returns the highest-priority open item.
+// Next returns the highest-priority open item that is not blocked.
 func (b *Backlog) Next() (*Item, bool) {
 	for i := range b.Items {
-		if b.Items[i].Status.Open() {
+		if b.Items[i].Status.Open() && b.Items[i].Status != StatusBlocked {
 			return &b.Items[i], true
 		}
 	}

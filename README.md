@@ -46,7 +46,7 @@ context ──▶ add / import ──▶ refine ──▶ slice ──▶ apply 
 | **verify** | Every criterion is mapped to its tests, the suite runs, and you get a manual test checklist | `in-progress` |
 | **done** | The criteria move to the living docs, the story is archived, the backlog is updated | `done` |
 
-Stories can also be `refining` or `discarded`.
+Stories can also be `refining`, `blocked` or `discarded`.
 
 During **refine** and **slice**, the assistant checks for material technical uncertainty before defining criteria or planning. It can inspect the repository or consult authoritative documentation, and continues when uncertainty does not block the next step. If an experiment is needed, it proposes a bounded scope, evidence and stopping condition and waits for explicit approval; expanding that scope also needs approval. Afterwards it reports the evidence, remaining uncertainty and whether work can resume. A disproved hypothesis can still provide useful evidence. No separate backlog item or artifact is required.
 
@@ -108,7 +108,7 @@ Everything about a specific feature lives in `storyline/` (`story.md`, `slice.md
 
 ## The backlog
 
-`storyline/backlog.yaml` is plain YAML. **Order is priority**: the first open story is the next one to work on. Use `storyline move` to reorder.
+`storyline/backlog.yaml` is plain YAML. **Order is priority**: the first open story that is not blocked is the next one to work on. Use `storyline move` to reorder.
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fjbalsamo/storyline/main/schema/backlog.schema.json
@@ -133,6 +133,20 @@ backlog:
 - `ref` is optional: where the story came from (a ticket key such as `TKT-001`). Free single-line text, never empty. Several stories can share one `ref`, because a big ticket can become several stories. Set it with `storyline add --ref`, or later with `storyline edit <id> --ref <key>`; drop it with `storyline edit <id> --remove-ref`. It can be changed in any status, even `done`, because it records where the story came from and is not part of the story. Backlogs without `ref` stay valid.
 - Unknown keys are rejected, so a typo like `sothat` fails loudly.
 - The header line gives VS Code and Cursor autocompletion and validation through the [JSON Schema](schema/backlog.schema.json).
+
+### Work blocked by an external dependency
+
+When an in-progress story must wait for an external dependency, keep its unfinished tasks unchecked and record the reason:
+
+```sh
+storyline block US-001 --reason "Waiting for provider credentials"
+# Once the dependency is available:
+storyline unblock US-001
+```
+
+The assistant commands `/story:block` and `/story:unblock` offer the same workflow. Blocking records a reason and date in the backlog and leaves the story files and tasks intact. Blocked stories remain open, but the next-story marker and the default apply, verify and done selections skip them. A blocked story cannot be verified or closed, even with `--force`. Unblocking returns it to `in-progress` and clears the reason and date; other in-progress stories are unaffected. `storyline status` cannot set `blocked` or resume it, but it can discard a blocked story, clearing the blocking metadata.
+
+The backlog stays at version 1 and existing backlogs need no migration. Before using blocking in a repository, **everyone working on it must update to a Storyline version that supports blocking**: older versions reject the new status or fields. Refresh assistant commands with `storyline init --tools <your-tools> --force` after updating.
 
 ## Project layout
 
@@ -276,6 +290,8 @@ US-001: Cancel a booking
 | `storyline config remove-dependency <name>` | Remove a related repo |
 | `storyline validate` | Check `storyline/config.yaml` when it exists (a missing file is fine), the backlog (ID format and uniqueness, required fields, valid status, story path when needed) and every story it points to: 1–5 criteria numbered `.1, .2, …` each with Given/When/Then, at most 8 numbered tasks that reference existing criteria, and a folder that matches the status |
 | `storyline status <id> <status> [--story <path>]` | Move a story along the allowed transitions (table below). Moving to `ready` needs a story file that passes `validate`; `--story` sets its path and is only accepted with `ready`. Nothing is saved if the backlog would be invalid |
+| `storyline block <id> --reason "<reason>"` | Block an `in-progress` story with a required non-empty reason; records the reason and date in the backlog |
+| `storyline unblock <id>` | Resume a blocked story as `in-progress` and remove its blocking reason and date |
 | `storyline done <id> [--force]` | Close an `in-progress` story: needs a `tasks.md` with every task checked, moves `storyline/active/<dir>` to `storyline/done/<YYYY-MM-DD>-<dir>`, sets `done` and updates the story path. `--force` skips only the tasks check and prints a warning. Living docs are not touched |
 | `storyline trace [id] [--all] [--root dir]` | Show which tests prove each acceptance criterion. Defaults to `in-progress` stories; `[id]` picks one, `--all` takes every story with a `story.md`. Exits `1` if any criterion has no tests |
 
@@ -289,10 +305,11 @@ Global flag: `--backlog <path>` (default `storyline/backlog.yaml`).
 | `refining` | `ready`, `todo`, `discarded` |
 | `ready` | `in-progress`, `refining`, `discarded` |
 | `in-progress` | `ready`, `discarded` |
+| `blocked` | `discarded` |
 | `discarded` | `todo` |
 | `done` | none |
 
-Anything else fails and lists the allowed targets. `done` is only reachable with `storyline done <id>`.
+Anything else fails and lists the allowed targets. Use `storyline block` and `storyline unblock` to enter and leave `blocked`; `storyline status` can also discard a blocked story. `done` is only reachable with `storyline done <id>`.
 
 ### CI
 

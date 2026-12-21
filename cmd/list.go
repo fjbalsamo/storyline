@@ -68,12 +68,12 @@ func (f listFilter) match(it backlog.Item) bool {
 	return f.all || it.Status.Open()
 }
 
-// listRows returns the listed rows and the index of the first open story of
+// listRows returns the listed rows and the index of the first unblocked open story of
 // the whole backlog (-1 if none), which ▶ marks when it is listed.
 func listRows(b *backlog.Backlog, f listFilter) (rows []listRow, nextIdx int) {
 	nextIdx = -1
 	for i, it := range b.Items {
-		if nextIdx == -1 && it.Status.Open() {
+		if nextIdx == -1 && it.Status.Open() && it.Status != backlog.StatusBlocked {
 			nextIdx = i
 		}
 		if f.match(it) {

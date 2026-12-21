@@ -12,6 +12,7 @@ var transitions = map[Status][]Status{
 	StatusRefining:   {StatusReady, StatusTodo, StatusDiscarded},
 	StatusReady:      {StatusInProgress, StatusRefining, StatusDiscarded},
 	StatusInProgress: {StatusReady, StatusDiscarded},
+	StatusBlocked:    {StatusDiscarded},
 	StatusDiscarded:  {StatusTodo},
 	StatusDone:       {},
 }
@@ -39,6 +40,12 @@ func (b *Backlog) Transition(id string, to Status) (from Status, err error) {
 	if !to.Valid() {
 		return it.Status, fmt.Errorf("invalid status %q", to)
 	}
+	if to == StatusBlocked {
+		return it.Status, fmt.Errorf("cannot set %s to blocked: use `storyline block %s --reason \"...\"`", id, id)
+	}
+	if it.Status == StatusBlocked && to == StatusInProgress {
+		return it.Status, fmt.Errorf("cannot resume %s with status: use `storyline unblock %s`", id, id)
+	}
 	if to == StatusDone {
 		return it.Status, fmt.Errorf("cannot set %s to done: use `storyline done %s`", id, id)
 	}
@@ -47,6 +54,9 @@ func (b *Backlog) Transition(id string, to Status) (from Status, err error) {
 		return from, fmt.Errorf("%s: cannot move %s → %s; %s", id, from, to, allowedMsg(from))
 	}
 	it.Status = to
+	if from == StatusBlocked && to == StatusDiscarded {
+		it.BlockedReason, it.BlockedDate = nil, nil
+	}
 	return from, nil
 }
 
