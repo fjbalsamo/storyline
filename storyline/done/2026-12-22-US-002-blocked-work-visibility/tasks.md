@@ -1,0 +1,6 @@
+- [x] 1. (AC-2.1) Show a blocked story with its ID, reason and date in a separate list section while keeping it out of the main list; add an end-to-end list test.
+- [x] 2. (AC-2.1) Cover list filtering and empty cases: no blocked section without matches, status blocked only, other status filters, ref and all; preserve ordering and the next-story marker.
+- [x] 3. (AC-2.2) Report one blocked warning per story to stderr with reason and elapsed calendar days, injecting a now func() time.Time clock for deterministic tests; preserve stdout and success for otherwise valid backlogs and test multiple stories and validation failures.
+- [x] 4. (AC-2.3) Add a trace-by-ID regression test for a blocked story covering its mapping and exit behavior; retain the existing default scope.
+- [x] 5. (AC-2.4) Require blocked story files under storyline/active/ and test valid and invalid locations through validation.
+- [x] 6. (AC-2.1, AC-2.2) Update README to describe the blocked section and validation warnings.

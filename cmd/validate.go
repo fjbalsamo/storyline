@@ -3,9 +3,11 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/fjbalsamo/storyline/internal/backlog"
 	"github.com/fjbalsamo/storyline/internal/config"
@@ -20,29 +22,52 @@ var validateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		path, _ := cmd.Flags().GetString("backlog")
 
-		b, err := backlog.Load(path)
-		if err != nil {
-			return err
-		}
-		if err := validateAll(b, projectRoot(path)); err != nil {
-			return fmt.Errorf("%s is invalid:\n%w", path, err)
-		}
-
-		cfgPath := filepath.Join(filepath.Dir(path), "config.yaml")
-		if err := validateConfig(cfgPath); err != nil {
-			return err
-		}
-
-		noun := "stories"
-		if len(b.Items) == 1 {
-			noun = "story"
-		}
-		fmt.Fprintf(cmd.OutOrStdout(), "✓ %s is valid (%d %s)\n", path, len(b.Items), noun)
-		if _, err := os.Stat(cfgPath); err == nil {
-			fmt.Fprintf(cmd.OutOrStdout(), "✓ %s is valid\n", cfgPath)
-		}
-		return nil
+		return validateWithClock(path, cmd.OutOrStdout(), cmd.ErrOrStderr(), time.Now)
 	},
+}
+
+// validateWithClock checks the project and reports blocked stories using a
+// clock supplied by the caller, without changing successful stdout output.
+func validateWithClock(path string, out, warnings io.Writer, now func() time.Time) error {
+	b, err := backlog.Load(path)
+	if err != nil {
+		return err
+	}
+	if err := validateAll(b, projectRoot(path)); err != nil {
+		return fmt.Errorf("%s is invalid:\n%w", path, err)
+	}
+	cfgPath := filepath.Join(filepath.Dir(path), "config.yaml")
+	if err := validateConfig(cfgPath); err != nil {
+		return err
+	}
+
+	noun := "stories"
+	if len(b.Items) == 1 {
+		noun = "story"
+	}
+	fmt.Fprintf(out, "✓ %s is valid (%d %s)\n", path, len(b.Items), noun)
+	if _, err := os.Stat(cfgPath); err == nil {
+		fmt.Fprintf(out, "✓ %s is valid\n", cfgPath)
+	}
+
+	today := now()
+	todayUTC := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
+	for _, item := range b.Items {
+		if item.Status != backlog.StatusBlocked {
+			continue
+		}
+		// Validation above guarantees both fields and a parseable date.
+		blockedDate, _ := time.Parse("2006-01-02", *item.BlockedDate)
+		days := int(todayUTC.Sub(blockedDate).Hours() / 24)
+		unit := "days"
+		if days == 1 {
+			unit = "day"
+		}
+		if _, err := fmt.Fprintf(warnings, "warning: %s blocked for %d %s: %s\n", item.ID, days, unit, *item.BlockedReason); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // validateConfig checks config.yaml when it exists; a missing file is fine so

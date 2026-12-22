@@ -100,12 +100,12 @@ func checkTasks(itemID string, s *Story, path string) []error {
 }
 
 // checkLocation enforces that the folder matches the status:
-// ready/in-progress → storyline/active/, done → storyline/done/.
+// ready/in-progress/blocked → storyline/active/, done → storyline/done/.
 func checkLocation(itemID, status, storyPath string) []error {
 	p := filepath.ToSlash(storyPath)
 	var want string
 	switch status {
-	case "ready", "in-progress":
+	case "ready", "in-progress", "blocked":
 		want = "storyline/active/"
 	case "done":
 		want = "storyline/done/"

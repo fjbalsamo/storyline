@@ -146,6 +146,10 @@ storyline unblock US-001
 
 The assistant commands `/story:block` and `/story:unblock` offer the same workflow. Blocking records a reason and date in the backlog and leaves the story files and tasks intact. Blocked stories remain open, but the next-story marker and the default apply, verify and done selections skip them. A blocked story cannot be verified or closed, even with `--force`. Unblocking returns it to `in-progress` and clears the reason and date; other in-progress stories are unaffected. `storyline status` cannot set `blocked` or resume it, but it can discard a blocked story, clearing the blocking metadata.
 
+`storyline list` shows matching blocked stories only in a separate **Blocked stories** section, with their ID, date, reason and story text. The section is omitted when no blocked stories match. Use `storyline list -s blocked` to show only blocked stories; filtering by another status excludes the section. Existing `--ref` and `--all` filters also apply.
+
+For an otherwise valid backlog, `storyline validate` writes one warning per blocked story to stderr, including its ID, reason and elapsed calendar days based on the local date. Its normal success output remains on stdout and it exits with code 0. A blocked story's file must be under `storyline/active/`. Trace a blocked story by ID with `storyline trace <id>`; without an ID or `--all`, trace continues to select only in-progress stories.
+
 The backlog stays at version 1 and existing backlogs need no migration. Before using blocking in a repository, **everyone working on it must update to a Storyline version that supports blocking**: older versions reject the new status or fields. Refresh assistant commands with `storyline init --tools <your-tools> --force` after updating.
 
 ## Project layout
@@ -193,7 +197,7 @@ The argument is free text, in any language. The assistant:
 
 If a story ends up without its `ref`, or with the wrong one, the assistant fixes it with `storyline edit <ID> --ref <KEY>`. It stops there: refining, slicing and coding are separate steps. When you later run `refine` on an imported story, the assistant reads its ticket (read-only) for context, so it doesn't ask what the ticket already answers.
 
-`storyline list` shows a `REF` column when a listed story has one, and `storyline list --ref TKT-001` lists the stories that came from that ticket, whatever their status.
+`storyline list` shows a `REF` column when a story in the main list has one, and `storyline list --ref TKT-001` lists the stories that came from that ticket, whatever their status.
 
 ## Related repos
 
@@ -281,14 +285,14 @@ US-001: Cancel a booking
 | `storyline init [dir] [--tools ids] [--force]` | Set up a project: stories tree, `AGENTS.md`, pointer files and commands. Also creates `storyline/config.yaml` if it is missing. Safe to re-run: existing files are kept, so re-running it is how an older project gets `config.yaml`. `--force` regenerates command files but **never** overwrites the backlog or `config.yaml` |
 | `storyline migrate` | Move a project from the old `stories/` layout to `storyline/` (see above). Fails if `storyline/` already exists |
 | `storyline add --as … --want … --so-that … [--ref <key>]` | Append a story to the bottom of the backlog with the next ID. `--ref` records where it came from (e.g. a ticket key) |
-| `storyline list [-a] [-s status] [--ref key]` | Open stories in priority order. `▶` marks the next one. `-a` includes done/discarded. A `REF` column appears when a listed story has a ref; `--ref` lists only the stories with that ref, whatever their status |
+| `storyline list [-a] [-s status] [--ref key]` | Open stories in priority order. `▶` marks the next one. `-a` includes done/discarded. Blocked stories appear separately with their date, reason and story text. A `REF` column appears when a story in the main list has a ref; `--ref` lists only the stories with that ref, whatever their status |
 | `storyline edit <id> [--as …] [--want …] [--so-that …] [--ref <key> \| --remove-ref]` | Fix the wording of a story. The wording is **only `as`, `want` and `so_that`**; `id`, `status` and `story` never are editable (use `storyline status` for status). At least one flag is required and values can't be empty. Allowed on `todo` and `refining`; on `ready` and `in-progress` it warns that `story.md` may need the same change; `done` and `discarded` stories can't have their wording edited. `--ref` sets or changes where the story came from and `--remove-ref` drops it (not both): the ref can be changed in **any** status, even `done`, and never triggers the warning. Comments and formatting in the backlog are kept, only the edited values change, and nothing is saved if the backlog would be invalid |
 | `storyline move <id> --top \| --bottom \| --before <id> \| --after <id>` | Reorder the backlog to change priority. Pass exactly one flag. `--top` puts the story before the first open story. Only open stories can be moved (`done` and `discarded` are history), but the `--before`/`--after` reference can have any status. The story moves with the comments directly above it and the rest of the file is left as it is. Nothing is saved if the backlog would be invalid |
 | `storyline config show` | Print `storyline/config.yaml`: name, description, type and each dependency with its URL. Fails with `run storyline init` if the file is missing |
 | `storyline config set [--description "…"] [--type "…"]` | Change the description or type. At least one flag; an empty value clears the field. `metadata.name` is not settable: it's the repo's identity and other repos refer to it, so changing it is a manual, deliberate edit |
 | `storyline config add-dependency <name> [--url <url>]` | Add a related repo (slug, unique, not this repo's own name). If it already exists, `--url` updates its URL; without `--url` there is nothing to change |
 | `storyline config remove-dependency <name>` | Remove a related repo |
-| `storyline validate` | Check `storyline/config.yaml` when it exists (a missing file is fine), the backlog (ID format and uniqueness, required fields, valid status, story path when needed) and every story it points to: 1–5 criteria numbered `.1, .2, …` each with Given/When/Then, at most 8 numbered tasks that reference existing criteria, and a folder that matches the status |
+| `storyline validate` | Check `storyline/config.yaml` when it exists (a missing file is fine), the backlog (ID format and uniqueness, required fields, valid status, story path when needed) and every story it points to: 1–5 criteria numbered `.1, .2, …` each with Given/When/Then, at most 8 numbered tasks that reference existing criteria, and a folder that matches the status. Valid blocked stories produce warnings on stderr without changing the success exit code |
 | `storyline status <id> <status> [--story <path>]` | Move a story along the allowed transitions (table below). Moving to `ready` needs a story file that passes `validate`; `--story` sets its path and is only accepted with `ready`. Nothing is saved if the backlog would be invalid |
 | `storyline block <id> --reason "<reason>"` | Block an `in-progress` story with a required non-empty reason; records the reason and date in the backlog |
 | `storyline unblock <id>` | Resume a blocked story as `in-progress` and remove its blocking reason and date |

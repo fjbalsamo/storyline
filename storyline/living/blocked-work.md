@@ -19,3 +19,19 @@ Use block and unblock to enter and leave `blocked`; `storyline status` cannot se
 ### AC-1.5: Validate version 1 backlogs
 
 Version 1 backlogs without blocking metadata remain valid without migration. A blocked story requires a story path, a non-empty blocking reason and a valid blocking date; stories in other statuses cannot carry blocking metadata.
+
+### AC-2.1: List blocked stories separately
+
+`storyline list` displays matching blocked stories only in a separate section with their IDs, blocking dates, reasons and story text. The section is omitted when no blocked stories match. `-s blocked` shows only blocked stories; a different status filter excludes the section.
+
+### AC-2.2: Warn about blocked stories during validation
+
+For an otherwise valid backlog, `storyline validate` writes one warning per blocked story to stderr, with the story ID, reason and elapsed calendar days. The normal stdout remains unchanged and validation exits successfully.
+
+### AC-2.3: Trace a blocked story by ID
+
+`storyline trace <ID>` reports criterion-to-test coverage for a blocked story using the same coverage and exit-code rules as for other stories. Without an ID or `--all`, trace selects only in-progress stories.
+
+### AC-2.4: Validate the location of a blocked story
+
+A blocked story's file must be under `storyline/active/`. Validation rejects a blocked story whose file is elsewhere.

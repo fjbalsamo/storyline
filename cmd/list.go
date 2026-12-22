@@ -88,19 +88,51 @@ func printList(out io.Writer, rows []listRow, nextIdx int) error {
 		fmt.Fprintln(out, "No stories to show.")
 		return nil
 	}
-	withRef := anyRef(rows)
-	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, listLine(withRef, "", "ID", "STATUS", "REF", "STORY"))
+	var active, blocked []listRow
 	for _, r := range rows {
-		marker := ""
-		if r.idx == nextIdx {
-			marker = "▶"
+		if r.item.Status == backlog.StatusBlocked {
+			blocked = append(blocked, r)
+		} else {
+			active = append(active, r)
 		}
-		it := r.item
-		fmt.Fprintln(w, listLine(withRef, marker, it.ID, string(it.Status), string(it.Ref),
-			fmt.Sprintf("As %s, I want %s", it.As, it.Want)))
 	}
-	return w.Flush()
+	if len(active) > 0 {
+		withRef := anyRef(active)
+		w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+		fmt.Fprintln(w, listLine(withRef, "", "ID", "STATUS", "REF", "STORY"))
+		for _, r := range active {
+			marker := ""
+			if r.idx == nextIdx {
+				marker = "▶"
+			}
+			it := r.item
+			fmt.Fprintln(w, listLine(withRef, marker, it.ID, string(it.Status), string(it.Ref),
+				fmt.Sprintf("As %s, I want %s", it.As, it.Want)))
+		}
+		if err := w.Flush(); err != nil {
+			return err
+		}
+	}
+	if len(blocked) > 0 {
+		if len(active) > 0 {
+			fmt.Fprintln(out)
+		}
+		fmt.Fprintln(out, "Blocked stories:")
+		w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+		fmt.Fprintln(w, "  ID\tDATE\tREASON\tSTORY")
+		for _, r := range blocked {
+			var reason, date string
+			if r.item.BlockedReason != nil {
+				reason = *r.item.BlockedReason
+			}
+			if r.item.BlockedDate != nil {
+				date = *r.item.BlockedDate
+			}
+			fmt.Fprintf(w, "  %s\t%s\t%s\tAs %s, I want %s\n", r.item.ID, date, reason, r.item.As, r.item.Want)
+		}
+		return w.Flush()
+	}
+	return nil
 }
 
 func anyRef(rows []listRow) bool {

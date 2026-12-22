@@ -96,3 +96,37 @@ func TestTraceScope(t *testing.T) {
 		})
 	}
 }
+
+func TestAC_2_3_TraceBlockedByID(t *testing.T) {
+	for _, covered := range []bool{true, false} {
+		name := "uncovered"
+		if covered {
+			name = "covered"
+		}
+		t.Run(name, func(t *testing.T) {
+			b, path, root := project(t, backlog.StatusInProgress, "")
+			reason, date := "credentials", "2026-12-21"
+			b.Items[0].Status, b.Items[0].BlockedReason, b.Items[0].BlockedDate = backlog.StatusBlocked, &reason, &date
+			if err := b.Save(path); err != nil {
+				t.Fatal(err)
+			}
+			if covered {
+				if err := os.WriteFile(filepath.Join(root, "example_test.go"), []byte("package example\nfunc TestAC_1_1_Example() {}\n"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var output bytes.Buffer
+			rootCmd.SetOut(&output)
+			rootCmd.SetErr(&output)
+			rootCmd.SetArgs([]string{"trace", "US-001", "--backlog", path, "--root", root})
+			t.Cleanup(func() { rootCmd.SetOut(nil); rootCmd.SetErr(nil); rootCmd.SetArgs(nil) })
+			err := rootCmd.Execute()
+			if covered && (err != nil || !strings.Contains(output.String(), "1/1 criteria covered") || !strings.Contains(output.String(), "example_test.go")) {
+				t.Fatalf("trace = %q, %v", output.String(), err)
+			}
+			if !covered && (err == nil || !strings.Contains(err.Error(), "criterion without tests") || !strings.Contains(output.String(), "0/1 criteria covered")) {
+				t.Fatalf("trace = %q, %v", output.String(), err)
+			}
+		})
+	}
+}
