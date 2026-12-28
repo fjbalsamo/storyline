@@ -13,3 +13,9 @@ backlog:
     so_that: I can keep track of work awaiting resolution
     status: done
     story: storyline/done/2026-12-22-US-002-blocked-work-visibility/story.md
+  - id: US-003
+    as: a Storyline user
+    want: '`storyline trace` to say that it reports which criteria have tests, not whether they are met'
+    so_that: I don't take a full count as proof that the story works
+    status: done
+    story: storyline/done/2026-12-27-US-003-say-what-trace-reports/story.md

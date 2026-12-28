@@ -55,7 +55,7 @@ func TestRenderTrace(t *testing.T) {
 		"✓ AC-1.1  cancel own    go/booking_test.go:7",
 		"✓ AC-1.2  cancel late   web/__tests__/helper.js:4, web/cancel.test.ts:2",
 		"✗ AC-1.4  comment only  no tests",
-		"2/3 criteria covered",
+		"2/3 criteria have tests (trace does not run them)",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output missing %q:\n%s", want, out.String())
@@ -121,10 +121,10 @@ func TestAC_2_3_TraceBlockedByID(t *testing.T) {
 			rootCmd.SetArgs([]string{"trace", "US-001", "--backlog", path, "--root", root})
 			t.Cleanup(func() { rootCmd.SetOut(nil); rootCmd.SetErr(nil); rootCmd.SetArgs(nil) })
 			err := rootCmd.Execute()
-			if covered && (err != nil || !strings.Contains(output.String(), "1/1 criteria covered") || !strings.Contains(output.String(), "example_test.go")) {
+			if covered && (err != nil || !strings.Contains(output.String(), "1/1 criteria have tests (trace does not run them)") || !strings.Contains(output.String(), "example_test.go")) {
 				t.Fatalf("trace = %q, %v", output.String(), err)
 			}
-			if !covered && (err == nil || !strings.Contains(err.Error(), "criterion without tests") || !strings.Contains(output.String(), "0/1 criteria covered")) {
+			if !covered && (err == nil || !strings.Contains(err.Error(), "criterion without tests") || !strings.Contains(output.String(), "0/1 criteria have tests (trace does not run them)")) {
 				t.Fatalf("trace = %q, %v", output.String(), err)
 			}
 		})

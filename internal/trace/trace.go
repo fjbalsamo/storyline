@@ -1,5 +1,5 @@
 // Package trace finds which test files reference which acceptance criteria,
-// so each criterion can be traced to the tests that prove it.
+// so each criterion can be traced to the tests that reference it.
 package trace
 
 import (

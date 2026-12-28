@@ -269,13 +269,14 @@ This is what makes a story verifiable: each criterion → its tests → green or
 US-001: Cancel a booking
   ✓ AC-1.1  cancel own booking  go/booking_test.go:7
   ✗ AC-1.4  observation         no tests
-1/2 criteria covered
+1/2 criteria have tests (trace does not run them)
 ```
 
 - **Test files:** Go `*_test.go`; JS/TS `*.test.*`, `*.spec.*` and files under `__tests__/`; Python `test_*.py` and `*_test.py`; Rust `.rs` files under `tests/` or containing `#[test]` / `#[cfg(test)]`; Java/Kotlin `*Test.*` and `*Tests.*`. The directories `.git`, `node_modules`, `target`, `vendor`, `dist`, `build` and `storyline` are skipped.
 - **References:** `AC-12.1` and `ac_12_1`, in any case. The numbers are compared exactly, so `AC-1.1` never matches `AC-1.10`, and the reference must end at `_`, a non-word character or the end of the line.
 - **No boundary before `ac`:** `TestAC_1_1_Cancel` and `test_ac_1_1` both match. The price is that a longer word ending in `ac`, such as `SPAC-1.1`, would match too.
-- **Comments don't count:** a line that, once trimmed, starts with `//`, `#`, `/*`, `*` or `--` is ignored, so a criterion that only appears in a comment is reported as uncovered. The check is per line: inside a `/* … */` block only lines starting with `*` are ignored, and Python docstrings are not recognized as comments. A comment at the end of a code line (`x() // AC-1.1`) still counts.
+- **Comments don't count:** a line that, once trimmed, starts with `//`, `#`, `/*`, `*` or `--` is ignored, so a criterion that only appears in a comment is reported as having no tests. The check is per line: inside a `/* … */` block only lines starting with `*` are ignored, and Python docstrings are not recognized as comments. A comment at the end of a code line (`x() // AC-1.1`) still counts.
+- **What ✓ means:** the criterion has at least one test that references it. `trace` does not run the tests, so it doesn't tell whether they pass or whether they prove the whole criterion. Run your test suite, and use `/story:verify` to review the story.
 - **Exit codes:** `0` when every criterion in scope has at least one test, `1` when any has none (or on any other error). Use it as a CI gate: `storyline trace --all`.
 
 ## CLI reference
@@ -297,7 +298,7 @@ US-001: Cancel a booking
 | `storyline block <id> --reason "<reason>"` | Block an `in-progress` story with a required non-empty reason; records the reason and date in the backlog |
 | `storyline unblock <id>` | Resume a blocked story as `in-progress` and remove its blocking reason and date |
 | `storyline done <id> [--force]` | Close an `in-progress` story: needs a `tasks.md` with every task checked, moves `storyline/active/<dir>` to `storyline/done/<YYYY-MM-DD>-<dir>`, sets `done` and updates the story path. `--force` skips only the tasks check and prints a warning. Living docs are not touched |
-| `storyline trace [id] [--all] [--root dir]` | Show which tests prove each acceptance criterion. Defaults to `in-progress` stories; `[id]` picks one, `--all` takes every story with a `story.md`. Exits `1` if any criterion has no tests |
+| `storyline trace [id] [--all] [--root dir]` | Show which tests reference each acceptance criterion. Defaults to `in-progress` stories; `[id]` picks one, `--all` takes every story with a `story.md`. Exits `1` if any criterion has no tests |
 
 Global flag: `--backlog <path>` (default `storyline/backlog.yaml`).
 

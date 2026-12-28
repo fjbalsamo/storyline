@@ -30,7 +30,7 @@ For an otherwise valid backlog, `storyline validate` writes one warning per bloc
 
 ### AC-2.3: Trace a blocked story by ID
 
-`storyline trace <ID>` reports criterion-to-test coverage for a blocked story using the same coverage and exit-code rules as for other stories. Without an ID or `--all`, trace selects only in-progress stories.
+`storyline trace <ID>` reports which tests reference each criterion of a blocked story, using the same rules and exit codes as for other stories. Without an ID or `--all`, trace selects only in-progress stories.
 
 ### AC-2.4: Validate the location of a blocked story
 

@@ -16,13 +16,16 @@ import (
 
 var traceCmd = &cobra.Command{
 	Use:   "trace [id]",
-	Short: "Show which tests prove each acceptance criterion",
+	Short: "Show which tests reference each acceptance criterion",
 	Long: `Show, for each acceptance criterion, the tests that reference it.
 
 By default only in-progress stories are traced; pass an ID for one story or
 --all for every story that has a story.md. Test files are found under --root
 (Go, JS/TS, Python, Rust, Java/Kotlin). A criterion is referenced as AC-12.1
 or ac_12_1; references on comment-only lines do not count.
+
+Trace does not run the tests: a ✓ means that a criterion has tests, not that
+they pass or that the criterion is met.
 
 Exit code 1 if any criterion in scope has no tests, so it can gate CI.`,
 	Args: cobra.MaximumNArgs(1),
@@ -116,7 +119,7 @@ func renderTrace(w io.Writer, s *story.Story, idx trace.Index) int {
 		fmt.Fprintf(tw, "  ✓ %s\t%s\t%s\n", c.ID, c.Name, strings.Join(refs, ", "))
 	}
 	_ = tw.Flush()
-	fmt.Fprintf(w, "%d/%d criteria covered\n", covered, len(s.Criteria))
+	fmt.Fprintf(w, "%d/%d criteria have tests (trace does not run them)\n", covered, len(s.Criteria))
 	return len(s.Criteria) - covered
 }
 

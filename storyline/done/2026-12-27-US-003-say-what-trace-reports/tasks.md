@@ -1,0 +1,3 @@
+- [x] 1. (AC-3.1) Say in the count that the criteria have tests and that trace does not run them; update the existing tests that expect the old text.
+- [x] 2. (AC-3.2) Explain ✓ in the help of trace and say reference, not prove, in its short description.
+- [x] 3. (AC-3.3) Say the same in the README and in the generated AGENTS.md, and regenerate its golden file.
